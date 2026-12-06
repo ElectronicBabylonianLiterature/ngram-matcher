@@ -32,7 +32,7 @@ class IntegerEncoder:
 
     def add_item(self, item):
         if item not in self.items:
-            key = max(self._decode) + 1
+            key = max(self._decode) + 1 if self._decode else 0
             self._encode[item] = key
             self._decode[key] = item
 
@@ -233,6 +233,8 @@ class BaseCorpus(ABC):
         )
 
         other_ngrams = other.get_ngrams(*n_values)
+        if not other_ngrams:
+            return pd.Series(0.0, index=self.documents.index, name=other.id_)
         self.encoder.update(other_ngrams)
         other_ngrams_arr = np.array(list(self.encoder.encode_many(other_ngrams)))
 
@@ -252,7 +254,7 @@ class BaseCorpus(ABC):
             return idf[ngram]
 
         def weight_length(ngram):
-            return weight_tf_idf(ngram) * len(ngram) ** 2
+            return weight_tf_idf(ngram) * len(self.encoder.decode(ngram)) ** 2
 
         weight = weight_length if length_weighting else weight_tf_idf
 

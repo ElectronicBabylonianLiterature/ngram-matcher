@@ -160,3 +160,34 @@ def test_load_default_no_ocr(requests_mock, mock_fragments_data):
     corpus = FragmentCorpus.load(show_progress=False)
 
     assert requests_mock.last_request.url == f"{API_URL}fragments/all-signs"
+
+
+def test_integer_encoder_add_item_empty():
+    from ebl_ngrams.base_corpus import IntegerEncoder
+
+    enc = IntegerEncoder()
+    enc.add_item(("A", "B"))
+    assert enc.encode(("A", "B")) == 0
+    assert enc.decode(0) == ("A", "B")
+
+
+def test_match_tf_idf_length_weighting(mock_fragment_corpus):
+    query = mock_fragment_corpus.documents.iloc[0]
+    scores = mock_fragment_corpus.match_tf_idf(query, length_weighting=True)
+    assert scores.index[0] == query.id_
+    assert scores.iloc[0] > 0.0
+
+    norm_scores = mock_fragment_corpus.match_tf_idf(
+        query, length_weighting=True, normalize=True
+    )
+    assert norm_scores.iloc[0] == pytest.approx(1.0)
+
+
+def test_match_tf_idf_empty_query(mock_fragment_corpus):
+    from ebl_ngrams import FragmentModel
+
+    empty_doc = FragmentModel("Empty.1", "X X\nX")
+    scores = mock_fragment_corpus.match_tf_idf(
+        empty_doc, length_weighting=True, normalize=True
+    )
+    assert (scores == 0.0).all()
